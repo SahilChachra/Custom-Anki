@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>FlashAI</title>
+  <script src="https://unpkg.com/vue@3.4.21/dist/vue.global.prod.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --primary-light: #e0e7ff;
+      --secondary: #8b5cf6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --hard: #f97316;
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --surface: #f8fafc;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --text-light: #94a3b8;
+      --border: #e2e8f0;
+      --shadow: 0 1px 3px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -2px rgba(0,0,0,.05);
+      --shadow-xl: 0 20px 25px -5px rgba(0,0,0,.1), 0 10px 10px -5px rgba(0,0,0,.04);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --radius-lg: 16px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    #app { min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── Header ── */
+    .header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow);
+    }
+    .header-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 16px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-back {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--primary);
+      font-size: 20px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .header-back:hover { background: var(--primary-light); }
+    .header-title {
+      flex: 1;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-logo {
+      font-size: 20px;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 18px;
+      transition: background .15s, color .15s;
+    }
+    .icon-btn:hover { background: var(--bg); color: var(--text); }
+
+    /* ── Main ── */
+    .main { flex: 1; max-width: 900px; margin: 0 auto; width: 100%; padding: 20px 16px 32px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all .15s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(99,102,241,.3); }
+    .btn-secondary { background: var(--primary-light); color: var(--primary-dark); }
+    .btn-secondary:hover:not(:disabled) { background: #c7d2fe; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #059669; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-danger:hover:not(:disabled) { background: #fecaca; }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+    .btn-ghost:hover:not(:disabled) { background: var(--bg); color: var(--text); }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .btn-lg { padding: 14px 24px; font-size: 16px; }
+    .btn-full { width: 100%; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .card-p { padding: 20px; }
+
+    /* ── Section Grid ── */
+    .section-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .section-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      cursor: pointer;
+      transition: all .2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .section-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+    }
+    .section-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: var(--primary); }
+    .section-card-name { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 8px; word-break: break-word; }
+    .section-card-stats { display: flex; gap: 12px; margin-top: 12px; }
+    .stat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .stat-badge-total { background: var(--bg); color: var(--text-muted); }
+    .stat-badge-due { background: #fff7ed; color: #ea580c; }
+    .stat-badge-none { background: #f0fdf4; color: #16a34a; }
+    .section-card-actions { display: flex; gap: 8px; margin-top: 14px; }
+
+    /* ── Empty State ── */
+    .empty { text-align: center; padding: 48px 20px; color: var(--text-muted); }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-title { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .empty-desc { font-size: 14px; }
+
+    /* ── Page Title Area ── */
+    .page-header { margin-bottom: 24px; }
+    .page-title { font-size: 24px; font-weight: 800; color: var(--text); }
+    .page-subtitle { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+    .page-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+    /* ── Stats Row ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+    }
+    .stat-box-value { font-size: 28px; font-weight: 800; }
+    .stat-box-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .stat-box-value.blue { color: var(--primary); }
+    .stat-box-value.orange { color: #ea580c; }
+    .stat-box-value.green { color: var(--success); }
+
+    /* ── Card List ── */
+    .card-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+    .flash-card-item {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      transition: box-shadow .15s;
+    }
+    .flash-card-item:hover { box-shadow: var(--shadow-lg); }
+    .flash-card-q { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+    .flash-card-a { color: var(--text-muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .flash-card-a.expanded { -webkit-line-clamp: unset; overflow: visible; }
+    .flash-card-meta { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+    .flash-card-actions { display: flex; gap: 6px; margin-left: auto; }
+    .source-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .source-pdf { background: #ede9fe; color: #7c3aed; }
+    .source-custom { background: #f0fdf4; color: #16a34a; }
+    .interval-badge { font-size: 11px; color: var(--text-light); }
+
+    /* ── Study Mode ── */
+    .study-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 20px 0;
+    }
+    .study-progress-bar {
+      width: 100%;
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .study-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      border-radius: 3px;
+      transition: width .3s;
+    }
+    .study-progress-text { text-align: center; font-size: 13px; color: var(--text-muted); font-weight: 600; }
+
+    .study-card-wrapper {
+      width: 100%;
+      perspective: 1000px;
+    }
+    .study-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-xl);
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      text-align: center;
+      position: relative;
+      transition: box-shadow .2s;
+    }
+    .study-card-label {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--text-light);
+      background: var(--bg);
+      padding: 3px 12px;
+      border-radius: 20px;
+    }
+    .study-card-q {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--text);
+    }
+    .study-card-divider {
+      width: 40px;
+      height: 2px;
+      background: var(--border);
+      margin: 20px auto;
+    }
+    .study-card-a {
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .study-reveal-btn {
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .rating-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+    .rating-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 12px 8px;
+      border-radius: var(--radius);
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      transition: all .15s;
+    }
+    .rating-btn span { font-size: 10px; font-weight: 500; opacity: .8; }
+    .rating-again { background: #fee2e2; color: var(--danger); }
+    .rating-again:hover { background: #fecaca; transform: translateY(-2px); }
+    .rating-hard { background: #fff7ed; color: #ea580c; }
+    .rating-hard:hover { background: #fed7aa; transform: translateY(-2px); }
+    .rating-good { background: #eff6ff; color: var(--primary); }
+    .rating-good:hover { background: #dbeafe; transform: translateY(-2px); }
+    .rating-easy { background: #f0fdf4; color: var(--success); }
+    .rating-easy:hover { background: #dcfce7; transform: translateY(-2px); }
+
+    .study-complete {
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .study-complete-icon { font-size: 64px; margin-bottom: 16px; }
+    .study-complete-title { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+    .study-complete-stats { color: var(--text-muted); margin-bottom: 24px; }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.5);
+      z-index: 200;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    @media (min-width: 600px) {
+      .modal-overlay { align-items: center; padding: 20px; }
+    }
+    .modal {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px 20px;
+    }
+    @media (min-width: 600px) {
+      .modal { border-radius: var(--radius-lg); }
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+    /* ── Forms ── */
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .form-input, .form-textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface);
+      transition: border-color .15s;
+      font-family: inherit;
+    }
+    .form-input:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .form-textarea { resize: vertical; min-height: 100px; }
+    .form-hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .form-error { font-size: 12px; color: var(--danger); margin-top: 4px; }
+
+    /* ── Upload Area ── */
+    .upload-area {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s;
+      background: var(--surface);
+    }
+    .upload-area:hover, .upload-area.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .upload-area input { display: none; }
+    .upload-icon { font-size: 32px; margin-bottom: 8px; }
+    .upload-text { font-size: 14px; color: var(--text-muted); }
+    .upload-text strong { color: var(--primary); }
+
+    /* ── Alert / Toast ── */
+    .toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 300; display: flex; flex-direction: column; gap: 8px; pointer-events: none; min-width: 280px; }
+    .toast {
+      padding: 12px 20px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: var(--shadow-xl);
+      animation: slideUp .25s ease;
+      pointer-events: auto;
+    }
+    .toast-success { background: #052e16; color: #86efac; }
+    .toast-error { background: #450a0a; color: #fca5a5; }
+    .toast-info { background: #1e1b4b; color: #a5b4fc; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ── Loading ── */
+    .loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 32px; color: var(--text-muted); }
+    .spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Provider Tabs ── */
+    .provider-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .provider-tab {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all .15s;
+      white-space: nowrap;
+    }
+    .provider-tab:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+    .provider-tab.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+
+    /* ── API Key Banner ── */
+    .api-banner {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .api-banner-icon { font-size: 20px; }
+    .api-banner-text { flex: 1; font-size: 14px; color: #9a3412; }
+
+    /* ── Search ── */
+    .search-bar { position: relative; margin-bottom: 16px; }
+    .search-bar input { padding-left: 36px; }
+    .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-light); font-size: 16px; pointer-events: none; }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+    .tab { padding: 10px 16px; font-size: 14px; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid transparent; margin-bottom: -2px; cursor: pointer; transition: all .15s; }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .section-grid { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: repeat(3,1fr); gap: 8px; }
+      .stat-box-value { font-size: 22px; }
+      .rating-buttons { grid-template-columns: repeat(2, 1fr); }
+      .study-card-q { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- Toast Notifications -->
+  <div class="toast-container">
+    <div v-for="t in toasts" :key="t.id" :class="['toast', 'toast-'+t.type]">{{ t.msg }}</div>
+  </div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <button v-if="view !== 'home'" class="header-back" @click="goBack">
+        ← <span v-if="view === 'section'">Sections</span>
+          <span v-else-if="view === 'study'">{{ currentSection?.name }}</span>
+          <span v-else-if="view === 'browse'">{{ currentSection?.name }}</span>
+      </button>
+      <div class="header-logo" v-if="view === 'home'">⚡ FlashAI</div>
+      <div class="header-title" v-else>{{ viewTitle }}</div>
+      <button class="icon-btn" @click="showSettings = true" title="Settings">⚙</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main">
+
+    <!-- ── HOME: Section List ── -->
+    <div v-if="view === 'home'">
+      <div class="page-header">
+        <div class="page-title">Your Decks</div>
+        <div class="page-subtitle">{{ sections.length }} deck{{ sections.length !== 1 ? 's' : '' }} · {{ totalDue }} card{{ totalDue !== 1 ? 's' : '' }} due</div>
+        <div class="page-actions">
+          <button class="btn btn-primary" @click="openNewSection">＋ New Deck</button>
+        </div>
+      </div>
+
+      <div v-if="!hasApiKey" class="api-banner">
+        <span class="api-banner-icon">🔑</span>
+        <span class="api-banner-text">Set an LLM API key (Claude, GPT, or OpenRouter) to enable AI-powered card generation</span>
+        <button class="btn btn-sm btn-ghost" @click="showSettings = true">Configure</button>
+      </div>
+
+      <div v-if="loading" class="loading"><div class="spinner"></div> Loading decks…</div>
+
+      <div v-else-if="sections.length === 0" class="empty">
+        <div class="empty-icon">🃏</div>
+        <div class="empty-title">No decks yet</div>
+        <div class="empty-desc">Create your first deck and start learning!</div>
+        <br/>
+        <button class="btn btn-primary" @click="openNewSection">＋ Create Deck</button>
+      </div>
+
+      <div v-else class="section-grid">
+        <div v-for="s in sections" :key="s.id" class="section-card" @click="openSection(s)">
+          <div class="section-card-name">{{ s.name }}</div>
+          <div class="section-card-stats">
+            <span class="stat-badge stat-badge-total">📚 {{ s.card_count }} cards</span>
+            <span v-if="s.due_count > 0" class="stat-badge stat-badge-due">🔔 {{ s.due_count }} due</span>
+            <span v-else class="stat-badge stat-badge-none">✓ All done</span>
+          </div>
+          <div class="section-card-actions" @click.stop>
+            <button v-if="s.due_count > 0" class="btn btn-primary btn-sm" @click="startStudy(s)">Study ▶</button>
+            <button class="btn btn-ghost btn-sm" @click="openSection(s)">Browse</button>
+            <button class="btn btn-danger btn-sm" @click="deleteSection(s)">✕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SECTION DETAIL ── -->
+    <div v-else-if="view === 'section'">
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-box-value blue">{{ sectionCards.length }}</div>
+          <div class="stat-box-label">Total Cards</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-value orange">{{ dueCards.length }}</div>
+          <div class="stat-box-label">Due Today</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-value green">{{ learnedCards }}</div>
+          <div class="stat-box-label">Learned</div>
+        </div>
+      </div>
+
+      <div class="page-actions" style="margin-bottom:16px;">
+        <button v-if="dueCards.length > 0" class="btn btn-primary" @click="startStudy(currentSection)">▶ Study Now ({{ dueCards.length }})</button>
+        <button class="btn btn-secondary" @click="showUpload = true">📄 Upload PDF</button>
+        <button class="btn btn-secondary" @click="openAddCard">＋ Add Card</button>
+        <button class="btn btn-ghost btn-sm" @click="resetProgress" title="Reset all card progress">↺ Reset</button>
+      </div>
+
+      <!-- Search -->
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input class="form-input" v-model="searchQuery" placeholder="Search cards…" />
+      </div>
+
+      <div v-if="loadingCards" class="loading"><div class="spinner"></div></div>
+
+      <div v-else-if="filteredCards.length === 0 && sectionCards.length === 0" class="empty">
+        <div class="empty-icon">📝</div>
+        <div class="empty-title">No cards yet</div>
+        <div class="empty-desc">Upload a PDF or add custom cards to get started</div>
+      </div>
+
+      <div v-else-if="filteredCards.length === 0" class="empty">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-title">No results</div>
+        <div class="empty-desc">Try a different search term</div>
+      </div>
+
+      <div v-else class="card-list">
+        <div v-for="card in filteredCards" :key="card.id" class="flash-card-item">
+          <div class="flash-card-q">{{ card.question }}</div>
+          <div :class="['flash-card-a', { expanded: expandedCards[card.id] }]">{{ card.answer }}</div>
+          <div class="flash-card-meta">
+            <span :class="['source-badge', card.source === 'pdf' ? 'source-pdf' : 'source-custom']">
+              {{ card.source === 'pdf' ? '📄 PDF' : '✏️ Custom' }}
+            </span>
+            <span class="interval-badge" v-if="card.repetitions > 0">
+              Interval: {{ card.interval }}d · Ease: {{ card.ease_factor }}
+            </span>
+            <span class="interval-badge" v-else>New</span>
+            <div class="flash-card-actions">
+              <button class="btn btn-ghost btn-sm" @click="toggleExpand(card.id)">
+                {{ expandedCards[card.id] ? '▲' : '▼' }}
+              </button>
+              <button class="btn btn-secondary btn-sm" @click="openEditCard(card)">Edit</button>
+              <button class="btn btn-danger btn-sm" @click="deleteCard(card)">✕</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STUDY MODE ── -->
+    <div v-else-if="view === 'study'" class="study-container">
+
+      <!-- Completed -->
+      <div v-if="studyDone" class="study-complete">
+        <div class="study-complete-icon">🎉</div>
+        <div class="study-complete-title">Session Complete!</div>
+        <div class="study-complete-stats">
+          Reviewed {{ studySession.total }} cards<br/>
+          Again: {{ studySession.again }} · Hard: {{ studySession.hard }} · Good: {{ studySession.good }} · Easy: {{ studySession.easy }}
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-primary" @click="restartStudy">Study More</button>
+          <button class="btn btn-ghost" @click="goBack">Back to Deck</button>
+        </div>
+      </div>
+
+      <!-- Active Study -->
+      <template v-else-if="studyQueue.length > 0">
+        <div class="study-progress-text">{{ studyIndex + 1 }} / {{ studyQueue.length }}</div>
+        <div class="study-progress-bar" style="width:100%">
+          <div class="study-progress-fill" :style="{ width: ((studyIndex) / studyQueue.length * 100) + '%' }"></div>
+        </div>
+
+        <div class="study-card-wrapper">
+          <div class="study-card">
+            <div class="study-card-label">Question</div>
+            <div class="study-card-q">{{ currentStudyCard.question }}</div>
+
+            <template v-if="showAnswer">
+              <div class="study-card-divider"></div>
+              <div class="study-card-a">{{ currentStudyCard.answer }}</div>
+            </template>
+          </div>
+        </div>
+
+        <button v-if="!showAnswer" class="btn btn-primary btn-lg study-reveal-btn" @click="revealAnswer">
+          Show Answer
+        </button>
+
+        <div v-else class="rating-buttons">
+          <button class="rating-btn rating-again" @click="rateCard(0)">
+            Again
+            <span>< 1 day</span>
+          </button>
+          <button class="rating-btn rating-hard" @click="rateCard(1)">
+            Hard
+            <span>{{ getNextInterval(1) }}</span>
+          </button>
+          <button class="rating-btn rating-good" @click="rateCard(2)">
+            Good
+            <span>{{ getNextInterval(2) }}</span>
+          </button>
+          <button class="rating-btn rating-easy" @click="rateCard(3)">
+            Easy
+            <span>{{ getNextInterval(3) }}</span>
+          </button>
+        </div>
+      </template>
+
+      <div v-else class="study-complete">
+        <div class="study-complete-icon">✅</div>
+        <div class="study-complete-title">All caught up!</div>
+        <div class="study-complete-stats">No cards are due right now. Come back later!</div>
+        <button class="btn btn-ghost" @click="goBack">Back to Deck</button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ── MODAL: New Section ── -->
+  <div v-if="showNewSection" class="modal-overlay" @click.self="showNewSection = false">
+    <div class="modal">
+      <div class="modal-title">Create New Deck</div>
+      <div class="form-group">
+        <label class="form-label">Deck Name</label>
+        <input class="form-input" v-model="newSectionName" placeholder="e.g. Physics of LLM Inference" @keyup.enter="createSection" autofocus />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" @click="showNewSection = false">Cancel</button>
+        <button class="btn btn-primary" :disabled="!newSectionName.trim() || saving" @click="createSection">
+          {{ saving ? 'Creating…' : 'Create Deck' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Upload PDF ── -->
+  <div v-if="showUpload" class="modal-overlay" @click.self="showUpload = false">
+    <div class="modal">
+      <div class="modal-title">Upload PDF to "{{ currentSection?.name }}"</div>
+      <div class="form-group">
+        <div
+          class="upload-area"
+          :class="{ 'drag-over': dragOver }"
+          @click="$refs.fileInput.click()"
+          @dragover.prevent="dragOver = true"
+          @dragleave="dragOver = false"
+          @drop.prevent="handleDrop"
+        >
+          <input type="file" ref="fileInput" accept=".pdf" @change="handleFileSelect" />
+          <div class="upload-icon">📄</div>
+          <div class="upload-text">
+            <strong>Click to select</strong> or drag & drop a PDF<br/>
+            <span v-if="selectedFile">Selected: {{ selectedFile.name }}</span>
+          </div>
+        </div>
+      </div>
+      <div v-if="uploadError" class="form-error">{{ uploadError }}</div>
+      <div v-if="uploading" class="loading"><div class="spinner"></div> Extracting text & generating cards…</div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" :disabled="uploading" @click="showUpload = false; selectedFile = null">Cancel</button>
+        <button class="btn btn-primary" :disabled="!selectedFile || uploading" @click="uploadPdf">
+          {{ uploading ? 'Processing…' : 'Generate Cards' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Add/Edit Card ── -->
+  <div v-if="showCardModal" class="modal-overlay" @click.self="closeCardModal">
+    <div class="modal">
+      <div class="modal-title">{{ editingCard ? 'Edit Card' : 'Add Custom Card' }}</div>
+      <div class="form-group">
+        <label class="form-label">Question</label>
+        <textarea class="form-textarea" v-model="cardForm.question" placeholder="Enter your question…" rows="3"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Answer</label>
+        <textarea class="form-textarea" v-model="cardForm.answer" placeholder="Enter answer, or leave blank to generate with AI…" rows="4"></textarea>
+        <div class="form-hint" v-if="!editingCard">Leave blank to auto-generate using AI</div>
+      </div>
+      <div v-if="cardError" class="form-error">{{ cardError }}</div>
+      <div v-if="savingCard" class="loading"><div class="spinner"></div> {{ cardForm.answer ? 'Saving…' : 'Generating answer with AI…' }}</div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" :disabled="savingCard" @click="closeCardModal">Cancel</button>
+        <button class="btn btn-primary" :disabled="!cardForm.question.trim() || savingCard" @click="saveCard">
+          {{ editingCard ? 'Save Changes' : 'Add Card' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODAL: Settings ── -->
+  <div v-if="showSettings" class="modal-overlay" @click.self="showSettings = false">
+    <div class="modal">
+      <div class="modal-title">⚙ LLM Settings</div>
+
+      <!-- Provider picker -->
+      <div class="form-group">
+        <label class="form-label">Provider</label>
+        <div class="provider-tabs">
+          <button
+            v-for="p in providers" :key="p.id"
+            :class="['provider-tab', { active: settingsForm.provider === p.id }]"
+            @click="settingsForm.provider = p.id; settingsForm.model = ''"
+          >
+            {{ p.icon }} {{ p.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- API Key -->
+      <div class="form-group">
+        <label class="form-label">API Key</label>
+        <input
+          class="form-input"
+          type="password"
+          v-model="settingsForm.api_key"
+          :placeholder="activeProvider.keyPlaceholder"
+        />
+        <div class="form-hint">
+          Stored in memory only (not saved to disk).
+          Use the <code>{{ activeProvider.envKey }}</code> env var for persistence.
+        </div>
+      </div>
+
+      <!-- Model (optional override) -->
+      <div class="form-group">
+        <label class="form-label">Model <span style="font-weight:400;color:var(--text-muted)">(optional)</span></label>
+        <input
+          class="form-input"
+          v-model="settingsForm.model"
+          :placeholder="activeProvider.defaultModel"
+        />
+        <div class="form-hint">Leave blank to use the default: <strong>{{ activeProvider.defaultModel }}</strong></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" @click="showSettings = false">Cancel</button>
+        <button class="btn btn-primary" @click="saveConfig">Save</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const { createApp, ref, computed, reactive, onMounted, watch } = Vue;
+
+createApp({
+  setup() {
+    // ── State ──────────────────────────────────────────────────────────
+    const view = ref('home');          // 'home' | 'section' | 'study'
+    const sections = ref([]);
+    const currentSection = ref(null);
+    const sectionCards = ref([]);
+    const loading = ref(false);
+    const loadingCards = ref(false);
+    const saving = ref(false);
+    const hasApiKey = ref(false);
+    const searchQuery = ref('');
+    const expandedCards = reactive({});
+    const toasts = ref([]);
+
+    // Modals
+    const showNewSection = ref(false);
+    const showUpload = ref(false);
+    const showCardModal = ref(false);
+    const showSettings = ref(false);
+
+    // Forms
+    const newSectionName = ref('');
+    const selectedFile = ref(null);
+    const dragOver = ref(false);
+    const uploading = ref(false);
+    const uploadError = ref('');
+    const cardForm = reactive({ question: '', answer: '' });
+    const editingCard = ref(null);
+    const savingCard = ref(false);
+    const cardError = ref('');
+    const settingsForm = reactive({ provider: 'anthropic', api_key: '', model: '' });
+
+    // Provider definitions (used in settings modal)
+    const providers = [
+      { id: 'anthropic',  label: 'Claude',      icon: '🤖', keyPlaceholder: 'sk-ant-…',  envKey: 'ANTHROPIC_API_KEY',  defaultModel: 'claude-opus-4-6' },
+      { id: 'openai',     label: 'GPT',          icon: '✨', keyPlaceholder: 'sk-…',      envKey: 'OPENAI_API_KEY',     defaultModel: 'gpt-4o' },
+      { id: 'openrouter', label: 'OpenRouter',   icon: '🔀', keyPlaceholder: 'sk-or-…',  envKey: 'OPENROUTER_API_KEY', defaultModel: 'anthropic/claude-opus-4-6' },
+    ];
+    const activeProvider = computed(() => providers.find(p => p.id === settingsForm.provider) || providers[0]);
+
+    // Study
+    const studyQueue = ref([]);
+    const studyIndex = ref(0);
+    const showAnswer = ref(false);
+    const studyDone = ref(false);
+    const studySession = reactive({ total: 0, again: 0, hard: 0, good: 0, easy: 0 });
+
+    // ── Computed ───────────────────────────────────────────────────────
+    const viewTitle = computed(() => {
+      if (view.value === 'section') return currentSection.value?.name || '';
+      if (view.value === 'study') return 'Study Session';
+      return '';
+    });
+
+    const totalDue = computed(() => sections.value.reduce((s, x) => s + (x.due_count || 0), 0));
+
+    const now = new Date().toISOString();
+    const dueCards = computed(() => sectionCards.value.filter(c => (c.next_review || now) <= now));
+    const learnedCards = computed(() => sectionCards.value.filter(c => c.repetitions > 0).length);
+
+    const filteredCards = computed(() => {
+      const q = searchQuery.value.toLowerCase();
+      if (!q) return sectionCards.value;
+      return sectionCards.value.filter(c =>
+        c.question.toLowerCase().includes(q) || c.answer.toLowerCase().includes(q)
+      );
+    });
+
+    const currentStudyCard = computed(() => studyQueue.value[studyIndex.value]);
+
+    // ── Toast ──────────────────────────────────────────────────────────
+    function toast(msg, type = 'info') {
+      const id = Date.now();
+      toasts.value.push({ id, msg, type });
+      setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id); }, 3500);
+    }
+
+    // ── API helpers ────────────────────────────────────────────────────
+    async function api(method, path, body, isForm = false) {
+      const opts = { method, headers: {} };
+      if (body && !isForm) { opts.body = JSON.stringify(body); opts.headers['Content-Type'] = 'application/json'; }
+      if (body && isForm) { opts.body = body; }
+      const r = await fetch('/api' + path, opts);
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    // ── Status ─────────────────────────────────────────────────────────
+    async function checkStatus() {
+      try {
+        const s = await api('GET', '/status');
+        hasApiKey.value = s.has_api_key;
+        if (s.provider) settingsForm.provider = s.provider;
+      } catch {}
+    }
+
+    // ── Sections ───────────────────────────────────────────────────────
+    async function loadSections() {
+      loading.value = true;
+      try {
+        sections.value = await api('GET', '/sections');
+      } catch (e) { toast(e.message, 'error'); }
+      finally { loading.value = false; }
+    }
+
+    function openNewSection() {
+      newSectionName.value = '';
+      showNewSection.value = true;
+    }
+
+    async function createSection() {
+      if (!newSectionName.value.trim()) return;
+      saving.value = true;
+      try {
+        const s = await api('POST', '/sections', { name: newSectionName.value.trim() });
+        sections.value.unshift(s);
+        showNewSection.value = false;
+        toast('Deck created!', 'success');
+      } catch (e) { toast(e.message, 'error'); }
+      finally { saving.value = false; }
+    }
+
+    async function deleteSection(s) {
+      if (!confirm(`Delete deck "${s.name}" and all its cards?`)) return;
+      try {
+        await api('DELETE', `/sections/${s.id}`);
+        sections.value = sections.value.filter(x => x.id !== s.id);
+        toast('Deck deleted', 'info');
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function openSection(s) {
+      currentSection.value = s;
+      view.value = 'section';
+      searchQuery.value = '';
+      await loadCards();
+    }
+
+    // ── Cards ──────────────────────────────────────────────────────────
+    async function loadCards() {
+      if (!currentSection.value) return;
+      loadingCards.value = true;
+      try {
+        sectionCards.value = await api('GET', `/sections/${currentSection.value.id}/cards`);
+      } catch (e) { toast(e.message, 'error'); }
+      finally { loadingCards.value = false; }
+    }
+
+    function toggleExpand(id) {
+      expandedCards[id] = !expandedCards[id];
+    }
+
+    function openAddCard() {
+      editingCard.value = null;
+      cardForm.question = '';
+      cardForm.answer = '';
+      cardError.value = '';
+      showCardModal.value = true;
+    }
+
+    function openEditCard(card) {
+      editingCard.value = card;
+      cardForm.question = card.question;
+      cardForm.answer = card.answer;
+      cardError.value = '';
+      showCardModal.value = true;
+    }
+
+    function closeCardModal() {
+      showCardModal.value = false;
+      editingCard.value = null;
+    }
+
+    async function saveCard() {
+      if (!cardForm.question.trim()) return;
+      savingCard.value = true;
+      cardError.value = '';
+      try {
+        const sid = currentSection.value.id;
+        if (editingCard.value) {
+          const updated = await api('PUT', `/sections/${sid}/cards/${editingCard.value.id}`, {
+            question: cardForm.question,
+            answer: cardForm.answer
+          });
+          const idx = sectionCards.value.findIndex(c => c.id === updated.id);
+          if (idx >= 0) sectionCards.value[idx] = updated;
+          toast('Card updated!', 'success');
+        } else {
+          const card = await api('POST', `/sections/${sid}/cards`, {
+            question: cardForm.question,
+            answer: cardForm.answer,
+            generate_answer: !cardForm.answer.trim()
+          });
+          sectionCards.value.push(card);
+          toast('Card added!', 'success');
+        }
+        closeCardModal();
+        updateSectionStats();
+      } catch (e) {
+        cardError.value = e.message;
+      } finally {
+        savingCard.value = false;
+      }
+    }
+
+    async function deleteCard(card) {
+      if (!confirm('Delete this card?')) return;
+      try {
+        await api('DELETE', `/sections/${currentSection.value.id}/cards/${card.id}`);
+        sectionCards.value = sectionCards.value.filter(c => c.id !== card.id);
+        toast('Card deleted', 'info');
+        updateSectionStats();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function resetProgress() {
+      if (!confirm('Reset all card progress for this deck?')) return;
+      try {
+        await api('POST', `/sections/${currentSection.value.id}/cards/reset`);
+        await loadCards();
+        toast('Progress reset!', 'info');
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    function updateSectionStats() {
+      const s = sections.value.find(x => x.id === currentSection.value?.id);
+      if (s) {
+        s.card_count = sectionCards.value.length;
+        const nowStr = new Date().toISOString();
+        s.due_count = sectionCards.value.filter(c => (c.next_review || nowStr) <= nowStr).length;
+      }
+    }
+
+    // ── Upload ─────────────────────────────────────────────────────────
+    function handleFileSelect(e) {
+      selectedFile.value = e.target.files[0] || null;
+      uploadError.value = '';
+    }
+
+    function handleDrop(e) {
+      dragOver.value = false;
+      const f = e.dataTransfer.files[0];
+      if (f && f.name.endsWith('.pdf')) { selectedFile.value = f; uploadError.value = ''; }
+      else { uploadError.value = 'Only PDF files are supported.'; }
+    }
+
+    async function uploadPdf() {
+      if (!selectedFile.value) return;
+      uploading.value = true;
+      uploadError.value = '';
+      try {
+        const fd = new FormData();
+        fd.append('file', selectedFile.value);
+        const result = await api('POST', `/sections/${currentSection.value.id}/upload`, fd, true);
+        sectionCards.value = [...sectionCards.value, ...result.cards];
+        updateSectionStats();
+        showUpload.value = false;
+        selectedFile.value = null;
+        toast(`✅ Generated ${result.cards_added} cards!`, 'success');
+      } catch (e) {
+        uploadError.value = e.message;
+      } finally {
+        uploading.value = false;
+      }
+    }
+
+    // ── Study ──────────────────────────────────────────────────────────
+    function startStudy(s) {
+      currentSection.value = s;
+      const nowStr = new Date().toISOString();
+      const due = sectionCards.value.filter(c => (c.next_review || nowStr) <= nowStr);
+      if (due.length === 0) {
+        // If called from home, load cards first
+        if (view.value === 'home') {
+          openSection(s).then(() => startStudy(s));
+          return;
+        }
+      }
+      studyQueue.value = [...due];
+      studyIndex.value = 0;
+      showAnswer.value = false;
+      studyDone.value = false;
+      studySession.total = 0;
+      studySession.again = 0;
+      studySession.hard = 0;
+      studySession.good = 0;
+      studySession.easy = 0;
+      view.value = 'study';
+    }
+
+    function revealAnswer() {
+      showAnswer.value = true;
+    }
+
+    function getNextInterval(quality) {
+      const card = currentStudyCard.value;
+      if (!card) return '';
+      const ease = card.ease_factor || 2.5;
+      const interval = card.interval || 1;
+      const reps = card.repetitions || 0;
+      if (quality < 2) return '< 1d';
+      let newInterval;
+      if (reps === 0) newInterval = 1;
+      else if (reps === 1) newInterval = 6;
+      else newInterval = Math.round(interval * ease);
+      return newInterval === 1 ? '1 day' : `${newInterval} days`;
+    }
+
+    async function rateCard(quality) {
+      const card = currentStudyCard.value;
+      if (!card) return;
+      studySession.total++;
+      if (quality === 0) studySession.again++;
+      else if (quality === 1) studySession.hard++;
+      else if (quality === 2) studySession.good++;
+      else studySession.easy++;
+
+      try {
+        const updated = await api('POST', `/sections/${currentSection.value.id}/cards/${card.id}/review`, { quality });
+        // Update card in local list
+        const idx = sectionCards.value.findIndex(c => c.id === card.id);
+        if (idx >= 0) sectionCards.value[idx] = updated;
+      } catch {}
+
+      showAnswer.value = false;
+      if (studyIndex.value + 1 >= studyQueue.value.length) {
+        studyDone.value = true;
+        updateSectionStats();
+      } else {
+        studyIndex.value++;
+      }
+    }
+
+    function restartStudy() {
+      startStudy(currentSection.value);
+    }
+
+    function goBack() {
+      if (view.value === 'study') { view.value = 'section'; }
+      else if (view.value === 'section') { view.value = 'home'; loadSections(); }
+      else { view.value = 'home'; }
+    }
+
+    // ── Settings ───────────────────────────────────────────────────────
+    async function saveConfig() {
+      try {
+        const result = await api('POST', '/config', {
+          provider: settingsForm.provider,
+          api_key:  settingsForm.api_key.trim(),
+          model:    settingsForm.model.trim(),
+        });
+        hasApiKey.value = result.has_api_key;
+        showSettings.value = false;
+        const label = providers.find(p => p.id === settingsForm.provider)?.label || settingsForm.provider;
+        toast(result.has_api_key ? `🔑 ${label} configured!` : 'Settings saved (no key)', 'success');
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    // ── Init ───────────────────────────────────────────────────────────
+    onMounted(async () => {
+      await checkStatus();
+      await loadSections();
+    });
+
+    return {
+      view, sections, currentSection, sectionCards, loading, loadingCards,
+      saving, hasApiKey, searchQuery, expandedCards, toasts, filteredCards,
+      dueCards, learnedCards, totalDue, viewTitle,
+      showNewSection, showUpload, showCardModal, showSettings,
+      newSectionName, selectedFile, dragOver, uploading, uploadError,
+      cardForm, editingCard, savingCard, cardError,
+      settingsForm, providers, activeProvider,
+      studyQueue, studyIndex, showAnswer, studyDone, studySession, currentStudyCard,
+      // Methods
+      openNewSection, createSection, deleteSection, openSection,
+      loadCards, toggleExpand, openAddCard, openEditCard, closeCardModal, saveCard, deleteCard, resetProgress,
+      handleFileSelect, handleDrop, uploadPdf,
+      startStudy, revealAnswer, getNextInterval, rateCard, restartStudy, goBack,
+      saveConfig,
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
